@@ -1,0 +1,440 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{array}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{microtype}
+\usepackage{csquotes}
+
+% Améliorations de la mise en page
+\usepackage[skip=10pt plus1pt, indent=20pt]{parskip}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+
+% Définition des couleurs
+\definecolor{citecolor}{RGB}{0,96,128}
+\definecolor{urlcolor}{RGB}{0,0,139}
+
+% Configuration des hyperliens (optionnel)
+\usepackage[colorlinks=true, linkcolor=citecolor, citecolor=citecolor, urlcolor=urlcolor]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Analyse Comparative Approfondie des Algorithmes de Clustering \\
+K-Means et DBSCAN sur le Jeu de Données Iris}
+
+\author{
+\IEEEauthorblockN{Loubna Zaroual}
+\IEEEauthorblockA{
+\textit{Master Intelligence Artificielle et Applications} \\
+\textit{Faculté Polydisciplinaire Ouarzazate, Université Ibn Zohr} \\
+Ouarzazate, Maroc \\
+\href{mailto:loubnazaroual47@gmail.com}{loubnazaroual47@gmail.com}
+}
+}
+
+\maketitle
+
+\begin{abstract}
+Le clustering est une technique fondamentale de l'apprentissage non supervisé pour l'exploration et la découverte de structures latentes dans les données. Cet article présente une étude comparative rigoureuse de deux algorithmes aux principes distincts : K-Means (basé sur les centroïdes) et DBSCAN (basé sur la densité). Appliqués au jeu de données classique Iris, nous simulons des valeurs manquantes, comparons cinq stratégies d'imputation, et appliquons une normalisation Z-score. Le nombre optimal de clusters pour K-Means (\(k=3\)) est déterminé par la méthode du coude. Une analyse en composantes principales (ACP) permet une visualisation bidimensionnelle des résultats. Les performances sont évaluées via l'indice de Rand ajusté (ARI), l'information mutuelle ajustée (AMI) et le coefficient de silhouette. Les résultats montrent que K-Means (\texttt{ARI}=0,620) surpasse DBSCAN (\texttt{ARI}=0,442), indiquant un meilleur alignement avec les classes réelles. L'étude discute la sensibilité paramétrique de DBSCAN et l'importance cruciale du prétraitement.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clustering, K-Means, DBSCAN, apprentissage non supervisé, jeu de données Iris, analyse en composantes principales (ACP), indice de Rand ajusté (ARI), information mutuelle ajustée (AMI).
+\end{IEEEkeywords}
+
+\section{INTRODUCTION}
+
+Le clustering, ou regroupement de données, est une tâche essentielle de l'apprentissage non supervisé. Son objectif est de partitionner un ensemble de données en groupes (clusters) tels que les éléments d'un même groupe soient plus similaires entre eux qu'à ceux des autres groupes~\cite{han2011data}. Contrairement à la classification supervisée, le clustering ne repose pas sur des étiquettes prédéfinies, ce qui en fait un outil précieux pour l'exploration de données, la découverte de structures latentes et l'analyse de distributions intrinsèques.
+
+Parmi la grande variété d'algorithmes existants, deux approches se distinguent par leur popularité et leurs fondements théoriques distincts : les méthodes basées sur les centroïdes et les méthodes basées sur la densité.
+
+\paragraph{K-Means}
+L'algorithme \textbf{K-Means}~\cite{macqueen1967some} est l'algorithme partitionnel le plus connu. Il divise les données en un nombre prédéfini \(k\) de clusters, chaque cluster étant représenté par le centroïde (moyenne arithmétique) de ses points. Il minimise itérativement la somme des carrés des distances intra-cluster. Sa simplicité et son efficacité computationnelle en font un choix par défaut pour de nombreuses applications, particulièrement lorsque les clusters sont supposés sphériques et de tailles similaires~\cite{jain2010data}.
+
+\paragraph{DBSCAN}
+En contraste, \textbf{DBSCAN} (Density-Based Spatial Clustering of Applications with Noise)~\cite{ester1996density} adopte une approche fondamentalement différente. Cet algorithme définit les clusters comme des régions de haute densité séparées par des régions de faible densité. Il ne nécessite pas de spécifier le nombre de clusters à l'avance et peut identifier des clusters de formes arbitraires. De plus, il peut classifier certains points comme du bruit (outliers), le rendant robuste aux données aberrantes. Cependant, ses performances dépendent fortement du choix des paramètres \(\varepsilon\) (rayon du voisinage) et \texttt{min\_samples}~\cite{schubert2017dbscan}.
+
+Le jeu de données \textbf{Iris}~\cite{fisher1936use}, introduit par Ronald Fisher en 1936, est un classique de la littérature en apprentissage automatique. Il contient 150 échantillons répartis équitablement entre trois espèces d'Iris (\textit{Setosa}, \textit{Versicolor}, \textit{Virginica}), décrits par quatre caractéristiques numériques continues (longueur et largeur des sépales et des pétales). Sa petite taille, sa faible dimension et la présence de classes relativement bien séparées en font un benchmark idéal pour l'évaluation comparative d'algorithmes de clustering~\cite{xu2005survey}.
+
+\subsection{Contributions et Organisation de l'Article}
+
+L'objectif principal de cette étude est de mener une analyse comparative rigoureuse et reproductible de K-Means et DBSCAN sur le jeu de données Iris. Les contributions spécifiques sont les suivantes :
+
+\begin{enumerate}
+    \item Une analyse exploratoire complète des données, incluant distributions, corrélations et détection de valeurs aberrantes.
+    \item Une simulation de valeurs manquantes suivie d'une comparaison systématique de cinq stratégies d'imputation.
+    \item L'application d'une normalisation Z-score et l'analyse de son impact crucial sur les résultats.
+    \item La détermination du nombre optimal de clusters pour K-Means par la méthode du coude.
+    \item Une visualisation par analyse en composantes principales (ACP) des clusters obtenus et des classes réelles.
+    \item Une évaluation quantitative via trois métriques complémentaires : l'indice de Rand ajusté (ARI), l'information mutuelle ajustée (AMI) et le coefficient de silhouette.
+    \item Une discussion approfondie des résultats et une comparaison avec les travaux existants.
+\end{enumerate}
+
+Le reste de cet article est organisé comme suit. La Section~\ref{sec:etat_art} présente l'état de l'art. La Section~\ref{sec:methodologie} détaille la méthodologie, de l'exploration des données à l'évaluation. La Section~\ref{sec:resultats} présente les résultats expérimentaux. La Section~\ref{sec:discussion} offre une discussion. Enfin, la Section~\ref{sec:conclusion} conclut l'article et propose des perspectives.
+
+\section{ÉTAT DE L'ART}
+\label{sec:etat_art}
+
+Le clustering est un domaine vaste et actif de la recherche en apprentissage automatique~\cite{han2011data}. Cette section passe en revue les travaux fondateurs et les études récentes les plus pertinentes concernant K-Means, DBSCAN et leur application sur le jeu de données Iris.
+
+\subsection{Algorithmes de Clustering Fondamentaux}
+
+\subsubsection{K-Means : Origines et Évolutions}
+
+L'algorithme \textbf{K-Means} a été introduit par MacQueen~\cite{macqueen1967some} et a depuis lors fait l'objet de nombreuses variantes et améliorations. Lloyd~\cite{lloyd1982least} en a formalisé l'algorithme standard, souvent appelé l'algorithme de Lloyd, qui alterne entre une étape d'affectation des points au centroïde le plus proche (en utilisant la distance euclidienne) et une étape de mise à jour des centroïdes. Arthur et Vassilvitskii~\cite{arthur2007kmeans} ont proposé la méthode K-Means++ pour une initialisation plus intelligente des centroïdes, améliorant à la fois la vitesse de convergence et la qualité des résultats finaux. La principale limite de K-Means réside dans son hypothèse implicite que les clusters sont sphériques et de tailles similaires, le rendant inadapté pour des structures plus complexes~\cite{jain2010data}.
+
+\subsubsection{DBSCAN : Approche Basée sur la Densité}
+
+L'algorithme \textbf{DBSCAN} a été proposé par Ester et al.~\cite{ester1996density}. Sa principale innovation est de ne pas se baser sur une métrique de distance globale mais sur la notion de densité locale. Un point est considéré comme un point central si au moins \texttt{min\_samples} points se trouvent à une distance inférieure ou égale à \(\varepsilon\) (dans son voisinage). Les clusters sont formés par des chaînes de points centraux connectés. DBSCAN est particulièrement efficace pour détecter des clusters de formes non convexes et pour identifier des points aberrants, mais sa performance est très sensible au choix des paramètres \(\varepsilon\) et \texttt{min\_samples}~\cite{schubert2017dbscan}. Des variantes comme OPTICS~\cite{ankerst1999optics} et HDBSCAN~\cite{campello2013density} ont été proposées pour atténuer ce problème.
+
+\subsection{Métriques d'Évaluation du Clustering}
+
+L'évaluation des résultats de clustering est une tâche délicate en l'absence de vérité terrain~\cite{xu2005survey}. Lorsque les étiquettes réelles sont disponibles (comme c'est le cas pour l'évaluation externe), des métriques spécifiques peuvent être utilisées.
+
+L'\textbf{indice de Rand ajusté (ARI)}~\cite{hubert1985comparing} mesure la similarité entre deux partitions (celle trouvée par l'algorithme et la partition réelle) en corrigeant l'effet du hasard. Sa valeur est comprise entre \(-0,5\) et \(1\), une valeur proche de \(1\) indiquant un très bon accord.
+
+L'\textbf{information mutuelle ajustée (AMI)}~\cite{vinh2010information} est une autre métrique basée sur la théorie de l'information, qui quantifie l'information mutuelle partagée par deux partitions.
+
+En l'absence d'étiquettes, des métriques internes comme le \textbf{coefficient de silhouette}~\cite{rousseeuw1987silhouettes} permettent d'évaluer la cohésion (points proches dans leur propre cluster) et la séparation (points éloignés des clusters voisins) des clusters.
+
+\section{MÉTHODOLOGIE}
+\label{sec:methodologie}
+
+Cette section détaille l'ensemble des étapes mises en œuvre pour mener à bien cette étude comparative, de l'acquisition des données à l'évaluation des algorithmes.
+
+\subsection{Jeu de Données Iris}
+
+Le jeu de données Iris~\cite{fisher1936use}, disponible dans la librairie \texttt{scikit-learn}, est composé de 150 échantillons répartis équitablement entre trois espèces d'iris : \textit{Iris setosa} (classe 0), \textit{Iris versicolor} (classe 1) et \textit{Iris virginica} (classe 2). Chaque échantillon est décrit par quatre caractéristiques numériques continues :
+\begin{itemize}
+    \item Longueur du sépale (cm)
+    \item Largeur du sépale (cm)
+    \item Longueur du pétale (cm)
+    \item Largeur du pétale (cm)
+\end{itemize}
+La structure de ce jeu de données est illustrée par la matrice de corrélation (Figure~\ref{fig:correlation_matrix}) et les nuages de points (Figure~\ref{fig:pairplot}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{M.png}
+\caption{Matrice de corrélation des caractéristiques du jeu de données Iris.}
+\label{fig:correlation_matrix}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{z6.png}
+\caption{Pairplot des caractéristiques du jeu de données Iris.}
+\label{fig:pairplot}
+\end{figure}
+
+\subsection{Analyse Exploratoire des Données (EDA)}
+
+Avant tout traitement, une analyse exploratoire a été réalisée pour comprendre la structure, la distribution et la qualité des données, et pour orienter les choix de prétraitement.
+
+\subsubsection{Distribution des Caractéristiques}
+
+La Figure~\ref{fig:histograms} présente les histogrammes des quatre caractéristiques, permettant d'observer leur distribution, leur asymétrie, leur tendance centrale et leur étalement. On note que toutes les caractéristiques suivent approximativement une distribution normale.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{z7.png}
+\caption{Histogrammes des quatre caractéristiques du jeu de données Iris.}
+\label{fig:histograms}
+\end{figure}
+
+\subsubsection{Visualisation par Violin Plot}
+
+Les violon plots (Figure~\ref{fig:violin_plots}) montrent la distribution de chaque caractéristique par espèce réelle, mettant en évidence les différences inter-espèces, notamment pour les dimensions des pétales.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{z5.png}
+\caption{Violin plots des caractéristiques pour chaque espèce.}
+\label{fig:violin_plots}
+\end{figure}
+
+\subsubsection{Détection des Valeurs Aberrantes (Boxplots et IQR)}
+
+La Figure~\ref{fig:boxplots} montre les boxplots des caractéristiques. Aucune valeur aberrante extrême n'a été détectée par la méthode de l'intervalle interquartile (IQR), ce qui confirme la qualité intrinsèque du jeu de données.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{g.png}
+\caption{Boxplots des caractéristiques pour la détection des outliers.}
+\label{fig:boxplots}
+\end{figure}
+
+\subsection{Prétraitement des Données}
+
+\subsubsection{Simulation de données manquantes}
+
+Afin d'évaluer la robustesse des méthodes d'imputation, deux valeurs manquantes ont été artificiellement introduites : une sur la longueur du sépale (échantillon 0) et une sur la longueur du pétale (échantillon 10), comme le montre le Tableau~\ref{tab:missing_values}.
+
+\begin{table}[H]
+\centering
+\caption{Simulation des valeurs manquantes sur le jeu de données Iris.}
+\begin{tabular}{clcc}
+\toprule
+\textbf{Index} & \textbf{Caractéristique} & \textbf{Valeur originale (cm)} & \textbf{Nouvelle valeur} \\
+\midrule
+0 & Longueur du sépale & 5,1 & \texttt{NaN} \\
+10 & Longueur du pétale & 4,7 & \texttt{NaN} \\
+\bottomrule
+\end{tabular}
+\label{tab:missing_values}
+\end{table}
+
+\subsubsection{Imputation des valeurs manquantes}
+
+Cinq stratégies d'imputation ont été comparées qualitativement et via leurs effets sur le clustering final :
+\begin{itemize}
+    \item Suppression des lignes contenant des valeurs manquantes (\texttt{dropna})
+    \item Imputation par la moyenne (\texttt{fillna(mean)})
+    \item Imputation par la médiane (\texttt{fillna(median)}), plus robuste aux outliers
+    \item Imputation par le mode (\texttt{fillna(mode)}), pertinent pour des données catégorielles
+    \item Imputation par l'algorithme des \(k\) plus proches voisins (KNN) avec \(k=3\)
+\end{itemize}
+L'imputation par KNN a été retenue pour la suite des analyses. Elle préserve mieux les structures locales et les relations multivariées entre les variables~\cite{han2011data}.
+
+\subsubsection{Normalisation des données}
+
+Étant donné que les caractéristiques ont des échelles différentes (e.g., longueur du sépale de 4,3 à 7,9~cm, largeur du pétale de 0,1 à 2,5~cm), une standardisation (Z-score) a été appliquée :
+\begin{equation}
+X_{\text{std}} = \frac{X - \mu}{\sigma}
+\label{eq:standardization}
+\end{equation}
+où \(\mu\) est la moyenne et \(\sigma\) l'écart-type de la caractéristique. Cette étape est cruciale pour les algorithmes sensibles à l'échelle des variables comme K-Means et DBSCAN~\cite{han2011data}. L'effet de cette normalisation sur la distribution des données est illustré en Figure~\ref{fig:normalization_effect}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{1.png}
+\caption{Impact de la normalisation Z-score sur le jeu de données.}
+\label{fig:normalization_effect}
+\end{figure}
+
+\subsection{Algorithmes de Clustering}
+
+\subsubsection{K-Means}
+
+L'algorithme K-Means partitionne les données en \(k\) clusters en minimisant l'inertie intra-cluster. Le nombre optimal \(k=3\) a été déterminé par la méthode du coude (Figure~\ref{fig:elbow}), une méthode graphique qui consiste à repérer le point d'inflexion dans la courbe de l'inertie en fonction de \(k\).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{mm.png}
+\caption{Méthode du coude (Elbow Method) pour la sélection du nombre de clusters.}
+\label{fig:elbow}
+\end{figure}
+
+\subsubsection{DBSCAN}
+
+Le paramètre \(\varepsilon = 0,5\) a été choisi après analyse de la répartition des distances au \(k\)-ième plus proche voisin (avec \texttt{min\_samples} = 5). Ce paramètre permet de capturer des clusters de densité suffisante tout en classifiant les points de transition entre Versicolor et Virginica comme potentiel bruit. La valeur \texttt{min\_samples} = 5 est couramment utilisée en pratique et est supérieure à la dimension des données (4)~\cite{schubert2017dbscan}.
+
+\subsection{Réduction de Dimensionnalité par ACP}
+
+Pour la visualisation, une analyse en composantes principales (ACP) a projeté les données sur les deux premières composantes principales. Ces deux composantes capturent environ 95\% de la variance totale du jeu de données~\cite{von2007tutorial}, permettant une représentation fidèle des structures de regroupement.
+
+\section{RÉSULTATS EXPÉRIMENTAUX}
+\label{sec:resultats}
+
+Cette section présente les résultats quantitatifs et qualitatifs de l'application des algorithmes.
+
+\subsection{Visualisation par ACP des Clusters Réels et Calculés}
+
+Les Figures~\ref{fig:real_clusters}, \ref{fig:kmeans_clusters} et \ref{fig:dbscan_clusters} présentent respectivement la distribution réelle des espèces et les résultats de K-Means et DBSCAN dans l'espace réduit par ACP.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{z.png}
+\caption{Visualisation ACP des classes réelles du jeu de données Iris.}
+\label{fig:real_clusters}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{z1.png}
+\caption{Visualisation des clusters K-Means par ACP (\(k=3\)).}
+\label{fig:kmeans_clusters}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{z2.png}
+\caption{Visualisation des clusters DBSCAN par ACP (\(\varepsilon=0,5\), min\_samples=5).}
+\label{fig:dbscan_clusters}
+\end{figure}
+
+\subsection{Métriques de Performance}
+
+Le Tableau~\ref{tab:metrics} présente les métriques quantitatives (ARI, AMI, Silhouette) pour les deux algorithmes.
+
+\begin{table}[H]
+\centering
+\caption{Comparaison des performances des algorithmes de clustering (K-Means vs DBSCAN).}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Algorithme} & \textbf{ARI} & \textbf{AMI} & \textbf{Silhouette} \\
+\midrule
+K-Means (\(k=3\)) & 0,620 & 0,647 & 0,460 \\
+DBSCAN (\(\varepsilon=0,5\)) & 0,442 & 0,525 & N/A* \\
+\bottomrule
+\end{tabular}
+\label{tab:metrics}
+\end{table}
+* Le coefficient de silhouette n'est pas calculé pour DBSCAN en raison de la présence de points de bruit.
+
+\section{DISCUSSION}
+\label{sec:discussion}
+
+Les résultats expérimentaux obtenus montrent que les performances des algorithmes de clustering dépendent fortement de la structure des données ainsi que des techniques de prétraitement appliquées avant l'apprentissage.
+
+Dans cette étude, l'algorithme \textbf{K-Means} obtient les meilleures performances globales avec un indice ARI de \(0,620\) et un AMI de \(0,647\). Ces résultats sont cohérents avec les travaux de Jain~\cite{jain2010data}, qui montrent que K-Means est particulièrement efficace lorsque les clusters possèdent une structure compacte, sphérique et relativement équilibrée.
+
+L'analyse visuelle par ACP confirme cette observation. La classe \textit{Setosa} apparaît parfaitement séparée des deux autres espèces, tandis que \textit{Versicolor} et \textit{Virginica} présentent une zone de chevauchement partiel. Cette proximité explique les quelques erreurs d'affectation observées dans les résultats du clustering.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{zz.png}
+\caption{Distribution des clusters réels et comparaison des résultats obtenus par K-Means et DBSCAN dans l'espace ACP.}
+\label{fig:pca_comparison}
+\end{figure}
+
+La matrice de confusion obtenue avec K-Means montre que la totalité des échantillons \textit{Setosa} est correctement classifiée. Les erreurs restantes concernent principalement quelques observations situées à la frontière entre \textit{Versicolor} et \textit{Virginica}. Cela confirme que la séparation entre ces deux espèces est naturellement moins marquée dans l'espace des caractéristiques.
+
+À l'inverse, \textbf{DBSCAN} obtient des performances plus modestes avec un ARI de \(0,442\). Bien que cet algorithme soit capable d'identifier automatiquement les points aberrants et les clusters non convexes~\cite{ester1996density}, ses performances restent fortement dépendantes du choix des paramètres \(\varepsilon\) et \texttt{min\_samples}. Comme le soulignent Schubert et al.~\cite{schubert2017dbscan}, une mauvaise estimation de ces paramètres peut conduire soit à une fragmentation excessive des clusters, soit à une fusion incorrecte des groupes.
+
+Dans notre cas, DBSCAN a identifié plusieurs observations comme du bruit, principalement dans les zones de transition entre \textit{Versicolor} et \textit{Virginica}. Cette propriété constitue néanmoins un avantage important dans des contextes réels où les données contiennent des valeurs aberrantes ou des distributions irrégulières.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.52\textwidth]{ss.png}
+\caption{Comparaison des performances de K-Means et DBSCAN selon les métriques ARI, AMI et Silhouette.}
+\label{fig:metrics_comparison}
+\end{figure}
+
+Les expériences réalisées montrent également que le prétraitement joue un rôle essentiel dans la qualité finale du clustering. Sans normalisation, les variables présentant les amplitudes les plus élevées dominent les calculs de distances euclidiennes, ce qui détériore significativement les performances des algorithmes basés sur les distances.
+
+Après application de la standardisation Z-score, une amélioration importante des métriques de performance a été observée. Cette étape permet de placer toutes les caractéristiques sur une même échelle et améliore la stabilité des résultats obtenus.
+
+Par ailleurs, parmi les différentes stratégies d'imputation testées, l'imputation par KNN a fourni les meilleures performances. Contrairement aux méthodes classiques basées sur la moyenne ou la médiane, cette approche conserve davantage la structure locale des données et les relations entre variables~\cite{han2011data}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{dd.png}
+\caption{Comparaison des méthodes d'imputation et leur impact sur les performances du clustering.}
+\label{fig:imputation_comparison}
+\end{figure}
+
+Les résultats obtenus restent globalement cohérents avec les travaux de Hubert et Arabie~\cite{hubert1985comparing}, Vinh et al.~\cite{vinh2010information} ainsi que Xu et Wunsch~\cite{xu2005survey}. Cette cohérence confirme la validité de la méthodologie expérimentale employée dans cette étude.
+
+Enfin, l'analyse comparative met en évidence qu'aucun algorithme n'est universellement optimal. K-Means est particulièrement adapté aux données bien structurées et homogènes, tandis que DBSCAN devient plus pertinent dans des contextes contenant du bruit, des valeurs aberrantes ou des clusters de formes complexes.
+
+\section{CONCLUSION ET PERSPECTIVES}
+\label{sec:conclusion}
+
+Cette étude a permis de réaliser une analyse comparative approfondie entre deux approches majeures du clustering non supervisé : \textbf{K-Means} et \textbf{DBSCAN}, appliquées au jeu de données Iris.
+
+Les résultats expérimentaux montrent clairement que K-Means constitue l'approche la plus adaptée à ce dataset. Grâce à la structure relativement compacte et bien séparée des données, l'algorithme atteint les meilleures performances avec un ARI de \(0,620\) et un AMI de \(0,647\).
+
+DBSCAN présente néanmoins plusieurs avantages importants. Sa capacité à détecter automatiquement les points aberrants et à identifier des structures de formes arbitraires constitue un atout majeur dans des applications réelles. Toutefois, sa forte sensibilité aux paramètres \(\varepsilon\) et \texttt{min\_samples} limite son efficacité sur des données présentant des densités variables.
+
+Cette étude met également en évidence l'importance cruciale du prétraitement des données. La normalisation Z-score ainsi que l'imputation KNN améliorent significativement la qualité du clustering, démontrant qu'une préparation rigoureuse des données est indispensable avant toute analyse non supervisée.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{oo.png}
+\caption{Workflow général de la méthodologie expérimentale proposée.}
+\label{fig:workflow_final}
+\end{figure}
+
+De plus, la combinaison entre ACP et clustering a permis une meilleure interprétation visuelle des regroupements obtenus. Les projections bidimensionnelles montrent clairement les différences de comportement entre K-Means et DBSCAN face aux zones de chevauchement des données.
+
+Les perspectives futures de ce travail incluent :
+\begin{itemize}
+    \item l'application de cette méthodologie à des datasets plus complexes et de grande dimension ;
+    \item l'intégration d'algorithmes avancés comme HDBSCAN, OPTICS et Spectral Clustering~\cite{ankerst1999optics, campello2013density, von2007tutorial} ;
+    \item l'optimisation automatique des hyperparamètres par Grid Search ou méthodes évolutionnaires ;
+    \item l'utilisation de techniques de réduction de dimensionnalité non linéaires telles que t-SNE et UMAP ;
+    \item l'évaluation sur des données réelles contenant davantage de bruit et de valeurs manquantes.
+\end{itemize}
+
+En conclusion, cette étude confirme qu'il n'existe pas d'algorithme de clustering universellement optimal. Le choix de la méthode dépend fortement de la structure intrinsèque des données, de la présence de bruit ainsi que des objectifs analytiques recherchés.
+
+\begin{thebibliography}{10}
+
+\bibitem{han2011data}
+J. Han, J. Pei, and M. Kamber, \textit{Data Mining: Concepts and Techniques}, 3rd ed.
+Amsterdam, The Netherlands: Elsevier, 2011.
+
+\bibitem{macqueen1967some}
+J. MacQueen, ``Some methods for classification and analysis of multivariate observations,''
+in \textit{Proc. 5th Berkeley Symp. Math. Statist. Probab.}, vol. 1, no. 14, 1967, pp. 281–297.
+
+\bibitem{jain2010data}
+A. K. Jain, ``Data clustering: 50 years beyond K-means,''
+\textit{Pattern Recognit. Lett.}, vol. 31, no. 8, pp. 651–666, 2010.
+
+\bibitem{ester1996density}
+M. Ester, H.-P. Kriegel, J. Sander, and X. Xu, ``A density-based algorithm for discovering clusters in large spatial databases with noise,''
+in \textit{Proc. 2nd Int. Conf. Knowl. Discovery Data Mining (KDD)}, 1996, pp. 226–231.
+
+\bibitem{schubert2017dbscan}
+E. Schubert, J. Sander, M. Ester, H.-P. Kriegel, and X. Xu, ``DBSCAN revisited, revisited: why and how you should (still) use DBSCAN,''
+\textit{ACM Trans. Database Syst.}, vol. 42, no. 3, pp. 1–21, 2017.
+
+\bibitem{fisher1936use}
+R. A. Fisher, ``The use of multiple measurements in taxonomic problems,''
+\textit{Ann. Eugen.}, vol. 7, no. 2, pp. 179–188, 1936.
+
+\bibitem{xu2005survey}
+R. Xu and D. Wunsch, ``Survey of clustering algorithms,''
+\textit{IEEE Trans. Neural Netw.}, vol. 16, no. 3, pp. 645–678, 2005.
+
+\bibitem{lloyd1982least}
+S. P. Lloyd, ``Least squares quantization in PCM,''
+\textit{IEEE Trans. Inf. Theory}, vol. 28, no. 2, pp. 129–137, 1982.
+
+\bibitem{arthur2007kmeans}
+D. Arthur and S. Vassilvitskii, ``K-means++: The advantages of careful seeding,''
+in \textit{Proc. 18th Annu. ACM-SIAM Symp. Discrete Algorithms (SODA)}, 2007, pp. 1027–1035.
+
+\bibitem{ankerst1999optics}
+M. Ankerst, M. M. Breunig, H.-P. Kriegel, and J. Sander, ``OPTICS: ordering points to identify the clustering structure,''
+in \textit{Proc. ACM SIGMOD Int. Conf. Manage. Data}, 1999, pp. 49–60.
+
+\bibitem{campello2013density}
+R. J. G. B. Campello, D. Moulavi, and J. Sander, ``Density-based clustering based on hierarchical density estimates,''
+in \textit{Proc. Pacific-Asia Conf. Knowl. Discovery Data Mining (PAKDD)}, 2013, pp. 160–172.
+
+\bibitem{hubert1985comparing}
+L. Hubert and P. Arabie, ``Comparing partitions,''
+\textit{J. Classif.}, vol. 2, no. 1, pp. 193–218, 1985.
+
+\bibitem{vinh2010information}
+N. X. Vinh, J. Epps, and J. Bailey, ``Information theoretic measures for clusterings comparison: Variants, properties, normalization and correction for chance,''
+\textit{J. Mach. Learn. Res.}, vol. 11, pp. 2837–2854, 2010.
+
+\bibitem{rousseeuw1987silhouettes}
+P. J. Rousseeuw, ``Silhouettes: A graphical aid to the interpretation and validation of cluster analysis,''
+\textit{J. Comput. Appl. Math.}, vol. 20, pp. 53–65, 1987.
+
+\bibitem{von2007tutorial}
+L. von Luxburg, ``A tutorial on spectral clustering,''
+\textit{Stat. Comput.}, vol. 17, no. 4, pp. 395–416, 2007.
+
+\end{thebibliography}
+
+\end{document}
